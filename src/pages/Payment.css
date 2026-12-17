@@ -1,0 +1,380 @@
+
+.payment-page {
+  min-height: 100vh;
+  background: #f8f7f3;
+  color: #25251f;
+  padding: 0 7%;
+  font-family: 'DM Sans', sans-serif;
+}
+
+.payment-nav {
+  height: 85px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #e9e6df;
+}
+
+.payment-brand {
+  font-family: 'Playfair Display', serif;
+  font-size: 27px;
+  font-weight: 700;
+  color: #25251f;
+  text-decoration: none;
+}
+
+.payment-brand span {
+  color: #a78b61;
+}
+
+.payment-back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #68665f;
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.payment-container {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 75px 0;
+}
+
+.payment-heading {
+  text-align: center;
+  margin-bottom: 55px;
+}
+
+.payment-eyebrow {
+  color: #a78b61;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 3px;
+}
+
+.payment-heading h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(36px, 5vw, 55px);
+  margin: 16px 0;
+  font-weight: 500;
+}
+
+.payment-heading h1 span {
+  color: #a78b61;
+  font-style: italic;
+}
+
+.payment-heading p {
+  color: #858178;
+  font-size: 15px;
+}
+
+.payment-layout {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 30px;
+  align-items: start;
+}
+
+.payment-details,
+.utr-form {
+  background: #fff;
+  border: 1px solid #ece9e2;
+  border-radius: 16px;
+  padding: 32px;
+}
+
+.payment-section-title {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.payment-section-title > span {
+  color: #a78b61;
+  font-family: 'Playfair Display', serif;
+  font-size: 24px;
+}
+
+.payment-section-title h2 {
+  font-size: 19px;
+  margin-bottom: 5px;
+}
+
+.payment-section-title p {
+  font-size: 13px;
+  color: #99948b;
+}
+
+.payment-package {
+  padding: 22px;
+  background: #f8f7f3;
+  border-radius: 10px;
+  margin-bottom: 38px;
+}
+
+.payment-package span,
+.upi-id-placeholder span {
+  color: #a78b61;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.payment-package h3 {
+  font-family: 'Playfair Display', serif;
+  font-size: 21px;
+  margin: 12px 0 7px;
+}
+
+.payment-package p {
+  font-size: 13px;
+  color: #89857d;
+}
+
+.upi-placeholder {
+  min-height: 235px;
+  border: 1px dashed #d6c7af;
+  border-radius: 12px;
+  background: #fbfaf7;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  color: #a78b61;
+  gap: 10px;
+  padding: 20px;
+}
+
+.upi-placeholder h3 {
+  color: #37352f;
+  font-size: 17px;
+}
+
+.upi-placeholder p {
+  color: #89857d;
+  font-size: 13px;
+}
+
+.upi-placeholder span {
+  font-size: 11px;
+  color: #a78b61;
+  font-weight: 600;
+}
+
+.upi-id-placeholder {
+  margin-top: 18px;
+  padding: 17px;
+  background: #f8f7f3;
+  border-radius: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.upi-id-placeholder strong {
+  font-size: 13px;
+  color: #77736b;
+  font-weight: 500;
+}
+
+.utr-form > svg {
+  color: #a78b61;
+  margin-bottom: 15px;
+}
+
+.utr-form h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 25px;
+  margin-bottom: 12px;
+}
+
+.utr-form > p {
+  color: #89857d;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-bottom: 28px;
+}
+
+.utr-form label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.utr-form input {
+  width: 100%;
+  padding: 15px;
+  border: 1px solid #e5e1d9;
+  border-radius: 8px;
+  outline: none;
+  font-family: inherit;
+  font-size: 14px;
+  margin-bottom: 20px;
+  background: #fff;
+}
+
+.utr-form input:focus {
+  border-color: #a78b61;
+}
+
+.utr-form button {
+  width: 100%;
+  border: none;
+  background: #25251f;
+  color: #fff;
+  padding: 16px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.utr-form button:hover {
+  background: #a78b61;
+}
+
+.utr-form small {
+  display: block;
+  margin-top: 18px;
+  color: #99948b;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.payment-success {
+  max-width: 580px;
+  margin: 0 auto;
+  background: #fff;
+  border: 1px solid #ece9e2;
+  border-radius: 16px;
+  padding: 55px 35px;
+  text-align: center;
+}
+
+.payment-success > svg {
+  color: #6d9876;
+  margin-bottom: 20px;
+}
+
+.payment-success h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 29px;
+  margin-bottom: 15px;
+}
+
+.payment-success p {
+  color: #858178;
+  font-size: 14px;
+  line-height: 1.8;
+  margin-bottom: 20px;
+}
+
+.payment-success span {
+  display: inline-block;
+  background: #f8f7f3;
+  padding: 12px 18px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: #a78b61;
+}
+
+.payment-success a {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 28px;
+  color: #25251f;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+
+.customer-summary {
+  border-top: 1px solid #e8e3d9;
+  margin-top: 22px;
+  padding-top: 18px;
+}
+
+.customer-summary h4 {
+  font-family: 'Playfair Display', serif;
+  font-size: 17px;
+  margin-bottom: 14px;
+}
+
+.customer-summary p {
+  font-size: 13px;
+  color: #77736b;
+  margin: 9px 0;
+  line-height: 1.5;
+}
+
+.customer-summary strong {
+  color: #37352f;
+  font-weight: 600;
+}
+
+.payment-order-summary {
+  background: #fff;
+  border: 1px solid #ece9e2;
+  border-radius: 12px;
+  padding: 24px;
+  margin-top: 20px;
+}
+
+.payment-order-summary > span {
+  color: #a78b61;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.order-price-row,
+.order-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+}
+
+.order-price-row {
+  margin-top: 20px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #ece9e2;
+}
+
+.order-price-row p {
+  color: #77736b;
+  font-size: 13px;
+}
+
+.order-price-row strong {
+  font-size: 14px;
+}
+
+.order-total {
+  padding-top: 18px;
+}
+
+.order-total > strong {
+  font-size: 14px;
+}
+
+.order-total h3 {
+  color: #a78b61;
+  font-family: 'Playfair Display', serif;
+  font-size: 25px;
+}
