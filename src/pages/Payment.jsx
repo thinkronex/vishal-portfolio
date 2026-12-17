@@ -122,18 +122,42 @@ const coachingType = searchParams.get("type") || "";
                 </div>
               </div>
 
-              <div className="upi-placeholder">
-                <CreditCard size={30} />
-                <h3>UPI QR Code</h3>
-                <p>Vishal's payment QR code will appear here.</p>
-                <span>QR code coming soon</span>
-              </div>
+             
+<div className="upi-payment-card">
+  <div className="upi-card-heading">
+    <CreditCard size={25} />
+    <div>
+      <h3>Pay using UPI</h3>
+      <p>Secure and convenient payment</p>
+    </div>
+  </div>
 
-              <div className="upi-id-placeholder">
-                <span>UPI ID</span>
-                <strong>UPI details will be added after confirmation.</strong>
-              </div>
-            </div>
+  <div className="upi-qr-box">
+    <div className="qr-placeholder">
+      <CreditCard size={38} />
+      <span>QR CODE</span>
+    </div>
+    <p>Vishal's official payment QR code will appear here.</p>
+  </div>
+
+  <div className="upi-id-box">
+    <div>
+      <span>VISHAL'S UPI ID</span>
+      <strong>UPI ID coming soon</strong>
+    </div>
+    <span className="upi-copy-label">Copy coming soon</span>
+  </div>
+
+  <div className="upi-instructions">
+    <h4>How to pay</h4>
+    <p>01. Open your preferred UPI app.</p>
+    <p>02. Scan the QR code or enter the UPI ID.</p>
+    <p>03. Pay the exact amount shown in your order summary.</p>
+    <p>04. Save your transaction reference number.</p>
+  </div>
+</div>
+</div>
+
 
             <form className="utr-form" onSubmit={handleSubmit}>
               <ShieldCheck size={27} />
