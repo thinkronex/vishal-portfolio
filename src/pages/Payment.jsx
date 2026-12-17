@@ -32,6 +32,20 @@ const customerGender = searchParams.get("gender") || "";
 const coachingType = searchParams.get("type") || "";
   const [utr, setUtr] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+const copyRegistrationId = async () => {
+  try {
+    await navigator.clipboard.writeText(registrationId);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  } catch {
+    alert("Unable to copy. Please copy the ID manually.");
+  }
+};
+  const [registrationId] = useState(
+  () => `VSH-${Date.now().toString().slice(-8)}`
+);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -51,7 +65,7 @@ const coachingType = searchParams.get("type") || "";
         </Link>
 
         <Link to="/register" className="payment-back">
-          <ArrowLeft size={17} /> Back
+          <ArrowLeft size={17} /> Back to Registration
         </Link>
       </nav>
 
@@ -63,17 +77,99 @@ const coachingType = searchParams.get("type") || "";
         </div>
 
         {submitted ? (
-          <div className="payment-success">
-            <CheckCircle2 size={55} />
-            <h2>Payment details received!</h2>
-            <p>
-              Your payment reference has been recorded in this demo.
-              Vishal will need to verify your payment before confirming
-              your registration.
-            </p>
-            <span>Payment status: Pending verification</span>
-            <Link to="/">Back to website <ArrowRight size={17} /></Link>
-          </div>
+         <div className="payment-success">
+  <div className="success-icon">
+    <CheckCircle2 size={55} />
+  </div>
+
+  <span className="success-eyebrow">REGISTRATION UPDATE</span>
+
+  <h2>You're one step closer!</h2>
+
+  <p>
+    Your payment reference has been entered successfully.
+    Vishal will manually verify your transaction before
+    confirming your coaching registration.
+  </p>
+
+  <div className="success-order-card">
+    <div className="success-reference">
+  <span>REGISTRATION REFERENCE</span>
+  <div className="reference-copy-row">
+  <strong>{registrationId}</strong>
+ <button
+  type="button"
+  onClick={copyRegistrationId}
+>
+  {copied ? "Copied!" : "Copy ID"}
+</button>
+</div>
+</div>
+    <div>
+      <span>SELECTED PACKAGE</span>
+      <strong>{packageName}</strong>
+    </div>
+
+    <div>
+      <span>AMOUNT</span>
+      <strong>₹{totalAmount.toLocaleString("en-IN")}</strong>
+    </div>
+
+   <div className="success-utr-row">
+  <div>
+    <span>TRANSACTION REFERENCE</span>
+    <strong>{utr}</strong>
+  </div>
+
+  <button
+    type="button"
+    onClick={async () => {
+      try {
+        await navigator.clipboard.writeText(utr);
+        alert("UTR copied successfully!");
+      } catch {
+        alert("Unable to copy UTR.");
+      }
+    }}
+  >
+    Copy UTR
+  </button>
+</div>
+  </div>
+
+  <div className="success-pending">
+    <span className="pending-dot"></span>
+    <div>
+      <strong className="payment-status-badge">
+  Pending verification
+</strong>
+      <p>Awaiting manual payment confirmation from Vishal.</p>
+    </div>
+  </div>
+  <a
+ href={`https://wa.me/917899002941?text=${encodeURIComponent(
+  `Hello Vishal! I have submitted my coaching registration.
+
+Registration ID: ${registrationId}
+Name: ${customerName}
+Package: ${packageName}
+Amount: ₹${totalAmount}
+UTR: ${utr}
+
+Please verify my payment and confirm my registration. Thank you!`
+)}`}
+  target="_blank"
+  rel="noreferrer"
+  className="success-whatsapp"
+>
+  <i className="fa-brands fa-whatsapp"></i>
+  Contact Vishal on WhatsApp
+</a>
+
+  <Link to="/" className="success-home-link">
+    Back to website <ArrowRight size={17} />
+  </Link>
+</div>
         ) : (
           <div className="payment-layout">
             <div className="payment-details">
@@ -162,10 +258,11 @@ const coachingType = searchParams.get("type") || "";
             <form className="utr-form" onSubmit={handleSubmit}>
               <ShieldCheck size={27} />
               <h2>Payment confirmation</h2>
-              <p>
-                After completing your UPI payment, enter your
-                transaction reference number below.
-              </p>
+             <p>
+  Once you've completed your UPI payment, enter the
+  transaction reference number (UTR) to submit your
+  payment details for verification.
+</p>
 
               <label htmlFor="utr">UPI transaction reference (UTR)</label>
               <input
@@ -182,9 +279,11 @@ const coachingType = searchParams.get("type") || "";
               </button>
 
               <small>
-                Your registration will remain pending until Vishal
-                manually verifies the payment.
-              </small>
+  <ShieldCheck size={14} />
+  Submitting your UTR does not confirm payment.
+  Vishal will manually verify the transaction before
+  approving your registration.
+</small>
             </form>
           </div>
         )}

@@ -1,28 +1,41 @@
 
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Dumbbell, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Dumbbell, CheckCircle2, CreditCard } from "lucide-react";
 import "./Registration.css";
 
 function Registration() {
-    const [searchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
 
-const initialType =
-  searchParams.get("type") === "gym"
-    ? "In-Gym Personal Training"
-    : "Online Coaching";
+  const initialType =
+    searchParams.get("type") === "gym"
+      ? "In-Gym Personal Training"
+      : "Online Coaching";
 
-const initialPackage = searchParams.get("package") || "";
+  const initialPackage = searchParams.get("package") || "";
+
   const [form, setForm] = useState({
     fullName: "",
     phone: "",
     email: "",
     age: "",
     gender: "",
-   packageType: initialType,
-packageName: initialPackage,
+    packageType: initialType,
+    packageName: initialPackage,
   });
-const [submitted, setSubmitted] = useState(false);
+
+  const packagePrices = {
+    "Workout Only Plan - ₹999": 999,
+    "Workout & Nutritional Guidance - ₹1,499": 1499,
+    "Personal Coaching - ₹2,499": 2499,
+    "VIP 1-on-1 Live - ₹3,499": 3499,
+    "1 Month - ₹5,999": 5999,
+    "3 Months - ₹14,999": 14999,
+    "6 Months - ₹30,999": 30999,
+  };
+
+  const selectedPrice = packagePrices[form.packageName] || 0;
+
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
@@ -36,16 +49,16 @@ const [submitted, setSubmitted] = useState(false);
     }
 
     const params = new URLSearchParams({
-  package: form.packageName,
-  name: form.fullName,
-  phone: form.phone,
-  email: form.email,
-  age: form.age,
-  gender: form.gender,
-  type: form.packageType,
-});
+      package: form.packageName,
+      name: form.fullName,
+      phone: form.phone,
+      email: form.email,
+      age: form.age,
+      gender: form.gender,
+      type: form.packageType,
+    });
 
-window.location.href = `/payment?${params.toString()}`;
+    window.location.href = `/payment?${params.toString()}`;
   };
 
   return (
@@ -82,61 +95,28 @@ window.location.href = `/payment?${params.toString()}`;
             <div className="registration-fields">
               <label>
                 Full name
-                <input
-                  name="fullName"
-                  value={form.fullName}
-                  onChange={handleChange}
-                  placeholder="Enter your full name"
-                  required
-                />
+                <input name="fullName" value={form.fullName} onChange={handleChange} placeholder="Enter your full name" required />
               </label>
 
               <label>
                 Phone number
-                <input
-                  name="phone"
-                  type="tel"
-                  value={form.phone}
-                  onChange={handleChange}
-                  placeholder="Enter your phone number"
-                  required
-                />
+                <input name="phone" type="tel" value={form.phone} onChange={handleChange} placeholder="Enter your phone number" required />
               </label>
 
               <label>
                 Email address
-                <input
-                  name="email"
-                  type="email"
-                  value={form.email}
-                  onChange={handleChange}
-                  placeholder="Enter your email"
-                  required
-                />
+                <input name="email" type="email" value={form.email} onChange={handleChange} placeholder="Enter your email" required />
               </label>
 
               <div className="registration-field-row">
                 <label>
                   Age
-                  <input
-                    name="age"
-                    type="number"
-                    min="16"
-                    value={form.age}
-                    onChange={handleChange}
-                    placeholder="Your age"
-                    required
-                  />
+                  <input name="age" type="number" min="16" value={form.age} onChange={handleChange} placeholder="Your age" required />
                 </label>
 
                 <label>
                   Gender
-                  <select
-                    name="gender"
-                    value={form.gender}
-                    onChange={handleChange}
-                    required
-                  >
+                  <select name="gender" value={form.gender} onChange={handleChange} required>
                     <option value="">Select</option>
                     <option value="Male">Male</option>
                     <option value="Female">Female</option>
@@ -175,26 +155,15 @@ window.location.href = `/payment?${params.toString()}`;
 
               <label>
                 Select package
-                <select
-                  name="packageName"
-                  value={form.packageName}
-                  onChange={handleChange}
-                  required
-                >
+                <select name="packageName" value={form.packageName} onChange={handleChange} required>
                   <option value="">Choose a package</option>
 
                   {form.packageType === "Online Coaching" ? (
                     <>
                       <option value="Workout Only Plan - ₹999">Workout Only Plan — ₹999</option>
-                      <option value="Workout & Nutritional Guidance - ₹1,499">
-                        Workout & Nutritional Guidance — ₹1,499
-                      </option>
-                      <option value="Personal Coaching - ₹2,499">
-                        Personal Coaching — ₹2,499
-                      </option>
-                      <option value="VIP 1-on-1 Live - ₹3,499">
-                        VIP 1-on-1 Live — ₹3,499
-                      </option>
+                      <option value="Workout & Nutritional Guidance - ₹1,499">Workout & Nutritional Guidance — ₹1,499</option>
+                      <option value="Personal Coaching - ₹2,499">Personal Coaching — ₹2,499</option>
+                      <option value="VIP 1-on-1 Live - ₹3,499">VIP 1-on-1 Live — ₹3,499</option>
                     </>
                   ) : (
                     <>
@@ -207,13 +176,51 @@ window.location.href = `/payment?${params.toString()}`;
               </label>
             </div>
 
+            <div className="registration-price-summary">
+              <div className="price-summary-icon">
+                <CreditCard size={22} />
+              </div>
+
+              <div className="price-summary-details">
+                <span>YOUR SELECTED PACKAGE</span>
+                <h3>{form.packageName || "No package selected"}</h3>
+                <p>{form.packageType}</p>
+              </div>
+
+              <div className="price-summary-amount">
+                <span>PACKAGE FEE</span>
+                <strong>
+                  {selectedPrice
+                    ? `₹${selectedPrice.toLocaleString("en-IN")}`
+                    : "—"}
+                </strong>
+              </div>
+            </div>
+
             <button type="submit" className="registration-submit">
               Continue to payment <ArrowRight size={18} />
             </button>
 
-            <p className="registration-disclaimer">
-              Your registration will be reviewed by Vishal before confirmation.
-            </p>
+            <div className="registration-trust">
+  <div>
+    <CheckCircle2 size={17} />
+    <span>Private registration details</span>
+  </div>
+
+  <div>
+    <CheckCircle2 size={17} />
+    <span>Personal review by Vishal</span>
+  </div>
+
+  <div>
+    <CheckCircle2 size={17} />
+    <span>Manual payment verification</span>
+  </div>
+</div>
+
+<p className="registration-disclaimer">
+  Your registration is not confirmed until Vishal approves it.
+</p>
           </form>
 
           <aside className="registration-summary">
