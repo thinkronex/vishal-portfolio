@@ -1,7 +1,10 @@
 
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { ArrowUpRight, BookOpen, X } from "lucide-react";
 import "./KnowledgeHub.css";
+
+const API_URL = "https://vishal-backend-ypnc.onrender.com/api";
 
 function KnowledgeHub() {
   const [articles, setArticles] = useState([]);
@@ -18,61 +21,39 @@ function KnowledgeHub() {
     "Recovery",
   ];
 
-  // LOAD ONLY PUBLISHED ARTICLES
-  const loadArticles = () => {
-    try {
-      const savedArticles = JSON.parse(
-        localStorage.getItem("vishalArticles") || "[]"
-      );
+  // LOAD PUBLISHED ARTICLES FROM MONGODB
+  useEffect(() => {
+    const loadArticles = async () => {
+      try {
+        const response = await fetch(`${API_URL}/knowledge/public`);
 
-      const publishedArticles = Array.isArray(savedArticles)
-        ? savedArticles.filter(
+        if (!response.ok) {
+          throw new Error("Unable to load published articles.");
+        }
+
+        const data = await response.json();
+
+        const publishedArticles = (data.articles || [])
+          .filter(
             (article) =>
               article.status === "Published" &&
               article.title &&
               article.content
           )
-        : [];
+          .map((article) => ({
+            ...article,
+            id: article._id,
+            image: article.image || "",
+          }));
 
-      setArticles(publishedArticles);
-    } catch (error) {
-      console.error("Could not load articles:", error);
-      setArticles([]);
-    }
-  };
-
-  useEffect(() => {
-    loadArticles();
-
-    const handleStorageChange = (event) => {
-      if (event.key === "vishalArticles") {
-        loadArticles();
+        setArticles(publishedArticles);
+      } catch (error) {
+        console.error("Could not load articles:", error);
+        setArticles([]);
       }
     };
 
-    const handleFocus = () => {
-      loadArticles();
-    };
-
-    const handleArticlesUpdated = () => {
-      loadArticles();
-    };
-
-    window.addEventListener("storage", handleStorageChange);
-    window.addEventListener("focus", handleFocus);
-    window.addEventListener(
-      "vishalArticlesUpdated",
-      handleArticlesUpdated
-    );
-
-    return () => {
-      window.removeEventListener("storage", handleStorageChange);
-      window.removeEventListener("focus", handleFocus);
-      window.removeEventListener(
-        "vishalArticlesUpdated",
-        handleArticlesUpdated
-      );
-    };
+    loadArticles();
   }, []);
 
   // SEARCH AND CATEGORY FILTER
@@ -143,7 +124,7 @@ function KnowledgeHub() {
         {/* ARTICLE GRID */}
         <div className="knowledge-grid">
           {filteredArticles.length > 0 ? (
-            filteredArticles.map((article, index) => (
+            filteredArticles.map((article) => (
               <article
                 className="knowledge-card"
                 key={article.id || article.title}
@@ -177,16 +158,26 @@ function KnowledgeHub() {
 
                   <div className="knowledge-card-footer">
                     <span>
-                      {article.date || "Fitness Insights"}
+                      {article.date
+                        ? article.date
+                        : article.createdAt
+                          ? new Date(article.createdAt).toLocaleDateString(
+                              "en-IN",
+                              {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                              }
+                            )
+                          : "Fitness Insights"}
                     </span>
 
-                    <button
-                      type="button"
-                      className="knowledge-read-button"
-                      onClick={() => setSelectedArticle(article)}
-                    >
-                      Read Article <ArrowUpRight size={15} />
-                    </button>
+                    <Link
+  to={`/article/${article.id}`}
+  className="knowledge-read-button"
+>
+  Read Article <ArrowUpRight size={15} />
+</Link>
                   </div>
                 </div>
               </article>
@@ -234,7 +225,16 @@ function KnowledgeHub() {
             <h2>{selectedArticle.title}</h2>
 
             <p className="knowledge-modal-date">
-              {selectedArticle.date || "Fitness Insights"}
+              {selectedArticle.date ||
+                (selectedArticle.createdAt
+                  ? new Date(
+                      selectedArticle.createdAt
+                    ).toLocaleDateString("en-IN", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })
+                  : "Fitness Insights")}
             </p>
 
             {/* FULL ARTICLE IMAGE */}

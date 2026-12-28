@@ -25,39 +25,34 @@ function Home() {
   useEffect(() => {
     const loadGalleryImages = async () => {
       try {
-        const [mediaResponse, transformationResponse] =
-          await Promise.all([
-            fetch(`${API_URL}/media/public`),
-            fetch(`${API_URL}/transformations/public`),
-          ]);
+        const [mediaResponse, transformationResponse] = await Promise.all([
+          fetch(`${API_URL}/media/public`),
+          fetch(`${API_URL}/transformations/public`),
+        ]);
 
         if (!mediaResponse.ok || !transformationResponse.ok) {
           throw new Error("Unable to load public gallery.");
         }
 
         const mediaData = await mediaResponse.json();
-        const transformationData =
-          await transformationResponse.json();
+        const transformationData = await transformationResponse.json();
 
         const images = mediaData.images || [];
 
         setAchievementImages(
           images.filter(
             (image) =>
-              image.category?.toLowerCase() === "achievements" &&
-              image.url
+              image.category?.toLowerCase() === "achievements" && image.url
           )
         );
 
         setCertificationImages(
           images.filter(
             (image) =>
-              image.category?.toLowerCase() === "certifications" &&
-              image.url
+              image.category?.toLowerCase() === "certifications" && image.url
           )
         );
 
-        // IMPORTANT: Backend returns records, not transformations.
         setTransformations(
           (transformationData.records || [])
             .filter(
@@ -85,24 +80,31 @@ function Home() {
     loadGalleryImages();
   }, []);
 
-  // KNOWLEDGE HUB ARTICLES
+  // KNOWLEDGE HUB ARTICLES FROM MONGODB
   const [homeArticles, setHomeArticles] = useState([]);
 
   useEffect(() => {
-    const loadArticles = () => {
+    const loadArticles = async () => {
       try {
-        const saved = JSON.parse(
-          localStorage.getItem("vishalArticles") || "[]"
-        );
+        const response = await fetch(`${API_URL}/knowledge/public`);
 
-        const publishedArticles = Array.isArray(saved)
-          ? saved.filter(
-              (article) =>
-                article.status === "Published" &&
-                article.title &&
-                article.content
-            )
-          : [];
+        if (!response.ok) {
+          throw new Error("Unable to load Knowledge Hub articles.");
+        }
+
+        const data = await response.json();
+
+        const publishedArticles = (data.articles || [])
+          .filter(
+            (article) =>
+              article.status === "Published" &&
+              article.title &&
+              article.content
+          )
+          .map((article) => ({
+            ...article,
+            id: article._id,
+          }));
 
         setHomeArticles(publishedArticles.slice(0, 3));
       } catch (error) {
@@ -112,16 +114,6 @@ function Home() {
     };
 
     loadArticles();
-
-    window.addEventListener("focus", loadArticles);
-    window.addEventListener("storage", loadArticles);
-    window.addEventListener("vishalArticlesUpdated", loadArticles);
-
-    return () => {
-      window.removeEventListener("focus", loadArticles);
-      window.removeEventListener("storage", loadArticles);
-      window.removeEventListener("vishalArticlesUpdated", loadArticles);
-    };
   }, []);
 
   // MOBILE NAVIGATION
@@ -199,16 +191,16 @@ function Home() {
           <a href="#achievements">ACHIEVEMENTS</a>
           <a href="#transformations">TRANSFORMATIONS</a>
           <a href="#coaching">COACHING</a>
-         <a href="#knowledge">KNOWLEDGE</a>
+          <a href="#knowledge">KNOWLEDGE</a>
 
-<Link to="/client-login" className="nav-client-login">
-  LOGIN
-  <span>Login to see your progress</span>
-</Link>
+          <Link to="/client-login" className="nav-client-login">
+            LOGIN
+            <span>Login to see your progress</span>
+          </Link>
 
-<a href="#contact" className="nav-cta">
-  LET'S TALK ↗
-</a>
+          <a href="#contact" className="nav-cta">
+            LET'S TALK ↗
+          </a>
         </div>
 
         <button
@@ -239,18 +231,19 @@ function Home() {
               <a href="#transformations" onClick={closeMenu}>TRANSFORMATIONS</a>
               <a href="#coaching" onClick={closeMenu}>COACHING</a>
               <a href="#knowledge" onClick={closeMenu}>KNOWLEDGE</a>
+
               <div className="mobile-login-wrapper">
-  <Link
-    to="/client-login"
-    className="mobile-client-login"
-    onClick={closeMenu}
-  >
-    <span className="mobile-login-title">LOGIN ↗</span>
-    <span className="mobile-login-subtitle">
-      Login to see your progress
-    </span>
-  </Link>
-</div>
+                <Link
+                  to="/client-login"
+                  className="mobile-client-login"
+                  onClick={closeMenu}
+                >
+                  <span className="mobile-login-title">LOGIN ↗</span>
+                  <span className="mobile-login-subtitle">
+                    Login to see your progress
+                  </span>
+                </Link>
+              </div>
 
               <a
                 href="#contact"

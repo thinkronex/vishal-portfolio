@@ -14,10 +14,14 @@ import {
   Globe,
   FileEdit,
   CheckCircle,
+  RefreshCw,
+  CloudUpload,
 } from "lucide-react";
 import "./KnowledgeHub.css";
 
+const API_URL = "https://vishal-backend-ypnc.onrender.com/api";
 const STORAGE_KEY = "vishalArticles";
+const MIGRATED_KEY = "vishalMigratedArticles";
 
 const categories = [
   "Fitness",
@@ -36,49 +40,98 @@ const emptyForm = {
   status: "Draft",
 };
 
-function getSavedArticles() {
+function getToken() {
+  return localStorage.getItem("vishalAdminToken");
+}
+
+function getLegacyArticles() {
   try {
     const saved = JSON.parse(
       localStorage.getItem(STORAGE_KEY) || "[]"
     );
 
-    return Array.isArray(saved)
-      ? saved.map((article) => ({
-          ...article,
-          status: article.status || "Published",
-          image: article.image || "",
-        }))
-      : [];
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
+
+function getMigratedIds() {
+  try {
+    return JSON.parse(
+      localStorage.getItem(MIGRATED_KEY) || "[]"
+    );
   } catch {
     return [];
   }
 }
 
 function KnowledgeHub() {
-  const [articles, setArticles] = useState(getSavedArticles);
+  const [articles, setArticles] = useState([]);
+  const [legacyCount, setLegacyCount] = useState(0);
+
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
+
   const [showForm, setShowForm] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
+
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyForm);
 
-  useEffect(() => {
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [migrating, setMigrating] = useState(false);
+
+  // LOAD ARTICLES FROM MONGODB
+  const loadArticles = async () => {
     try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(articles)
+      const token = getToken();
+
+      if (!token) {
+        throw new Error("Admin login required. Please log in again.");
+      }
+
+      const response = await fetch(`${API_URL}/knowledge`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to load articles.");
+      }
+
+      setArticles(
+        (data.articles || []).map((article) => ({
+          ...article,
+          id: article._id,
+          date: new Date(article.createdAt).toLocaleDateString(),
+        }))
       );
 
-      window.dispatchEvent(
-        new Event("vishalArticlesUpdated")
+      const oldArticles = getLegacyArticles();
+      const migratedIds = getMigratedIds();
+
+      setLegacyCount(
+        oldArticles.filter(
+          (article) => !migratedIds.includes(String(article.id))
+        ).length
       );
-    } catch {
-      alert(
-        "Browser storage is full. Please use a smaller image."
-      );
+    } catch (error) {
+      console.error("Knowledge Hub loading error:", error);
+      alert(error.message || "Unable to load Knowledge Hub.");
+    } finally {
+      setLoading(false);
     }
-  }, [articles]);
+  };
+
+  useEffect(() => {
+    loadArticles();
+  }, []);
 
   const publishedCount = articles.filter(
     (article) => article.status === "Published"
@@ -95,85 +148,143 @@ function KnowledgeHub() {
     setShowPreview(false);
   };
 
-  const handleImageUpload = (e) => {
-    const file = e.target.files?.[0];
+  // UPLOAD COVER IMAGE TO CLOUDINARY
+  const handleImageUpload = async (event) => {
+    const file = event.target.files?.[0];
 
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
       alert("Please select an image file.");
-      e.target.value = "";
+      event.target.value = "";
       return;
     }
 
-    if (file.size > 1024 * 1024) {
-      alert("Please choose an image smaller than 1 MB.");
-      e.target.value = "";
+    if (file.size > 10 * 1024 * 1024) {
+      alert("Please choose an image smaller than 10 MB.");
+      event.target.value = "";
       return;
     }
 
-    const reader = new FileReader();
+    const token = getToken();
 
-    reader.onload = () => {
-      setForm((prev) => ({
-        ...prev,
-        image: reader.result,
+    if (!token) {
+      alert("Admin login required.");
+      event.target.value = "";
+      return;
+    }
+
+    setUploading(true);
+
+    try {
+      const formData = new FormData();
+
+      formData.append("image", file);
+      formData.append("category", "Knowledge");
+
+      const response = await fetch(`${API_URL}/media/upload`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        body: formData,
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Image upload failed.");
+      }
+
+      setForm((previous) => ({
+        ...previous,
+        image: data.image.url,
       }));
-    };
 
-    reader.onerror = () => {
-      alert("Unable to read this image. Please try again.");
-    };
-
-    reader.readAsDataURL(file);
-    e.target.value = "";
+      alert("Cover image uploaded successfully!");
+    } catch (error) {
+      console.error("Cover image upload error:", error);
+      alert(error.message || "Unable to upload cover image.");
+    } finally {
+      setUploading(false);
+      event.target.value = "";
+    }
   };
 
-  const handleSubmit = (e, status) => {
-    e.preventDefault();
+  // CREATE OR UPDATE ARTICLE
+  const handleSubmit = async (event, status) => {
+    event.preventDefault();
 
     if (!form.title.trim() || !form.description.trim()) {
       alert("Please enter an article title and description.");
       return;
     }
 
-    const existingArticle = articles.find(
-      (article) => article.id === editingId
-    );
-
-    const articleData = {
-      ...form,
-      title: form.title.trim(),
-      description: form.description.trim(),
-      content: form.content.trim(),
-      status,
-      date:
-        existingArticle?.date ||
-        new Date().toLocaleDateString(),
-      updatedAt: new Date().toISOString(),
-    };
-
-    if (editingId !== null) {
-      setArticles((prev) =>
-        prev.map((article) =>
-          article.id === editingId
-            ? { ...article, ...articleData }
-            : article
-        )
-      );
-    } else {
-      setArticles((prev) => [
-        {
-          id: Date.now(),
-          ...articleData,
-        },
-        ...prev,
-      ]);
+    if (!form.content.trim()) {
+      alert("Please enter the article content.");
+      return;
     }
 
-    resetForm();
+    const token = getToken();
+
+    if (!token) {
+      alert("Admin login required.");
+      return;
+    }
+
+    setSaving(true);
+
+    try {
+      const articleData = {
+        title: form.title.trim(),
+        category: form.category,
+        description: form.description.trim(),
+        content: form.content.trim(),
+        image: form.image || "",
+        status,
+      };
+
+      const isEditing = Boolean(editingId);
+
+      const response = await fetch(
+        isEditing
+          ? `${API_URL}/knowledge/${editingId}`
+          : `${API_URL}/knowledge`,
+        {
+          method: isEditing ? "PUT" : "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(articleData),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to save article.");
+      }
+
+      await loadArticles();
+      resetForm();
+
+      alert(
+        isEditing
+          ? "Article updated successfully!"
+          : status === "Published"
+          ? "Article published successfully!"
+          : "Draft saved successfully!"
+      );
+    } catch (error) {
+      console.error("Article save error:", error);
+      alert(error.message || "Unable to save article.");
+    } finally {
+      setSaving(false);
+    }
   };
 
+  // EDIT ARTICLE
   const handleEdit = (article) => {
     setForm({
       ...emptyForm,
@@ -185,41 +296,239 @@ function KnowledgeHub() {
     setShowPreview(false);
   };
 
-  const handleDelete = (id) => {
+  // DELETE ARTICLE
+  const handleDelete = async (id) => {
     if (
-      window.confirm(
+      !window.confirm(
         "Are you sure you want to permanently delete this article?"
       )
     ) {
-      setArticles((prev) =>
-        prev.filter((article) => article.id !== id)
-      );
+      return;
+    }
+
+    const token = getToken();
+
+    if (!token) {
+      alert("Admin login required.");
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API_URL}/knowledge/${id}`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to delete article.");
+      }
+
+      await loadArticles();
+
+      alert("Article deleted successfully!");
+    } catch (error) {
+      console.error("Article delete error:", error);
+      alert(error.message || "Unable to delete article.");
     }
   };
 
-  const togglePublish = (article) => {
-    const nextStatus =
-      article.status === "Published"
-        ? "Draft"
-        : "Published";
+  // PUBLISH / UNPUBLISH
+  const togglePublish = async (article) => {
+    const token = getToken();
 
-    setArticles((prev) =>
-      prev.map((item) =>
-        item.id === article.id
-          ? { ...item, status: nextStatus }
-          : item
-      )
-    );
+    if (!token) {
+      alert("Admin login required.");
+      return;
+    }
+
+    const nextStatus =
+      article.status === "Published" ? "Draft" : "Published";
+
+    try {
+      const response = await fetch(
+        `${API_URL}/knowledge/${article.id}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            status: nextStatus,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to update article.");
+      }
+
+      await loadArticles();
+    } catch (error) {
+      console.error("Publish error:", error);
+      alert(error.message || "Unable to update article.");
+    }
   };
 
+  // MIGRATE OLD LOCAL ARTICLES TO MONGODB
+  const migrateOldArticles = async () => {
+    const oldArticles = getLegacyArticles();
+    const migratedIds = getMigratedIds();
+
+    const pendingArticles = oldArticles.filter(
+      (article) => !migratedIds.includes(String(article.id))
+    );
+
+    if (!pendingArticles.length) {
+      alert("There are no old articles left to migrate.");
+      return;
+    }
+
+    if (
+      !window.confirm(
+        `Migrate ${pendingArticles.length} old articles to MongoDB? Your original browser copies will be preserved.`
+      )
+    ) {
+      return;
+    }
+
+    const token = getToken();
+
+    if (!token) {
+      alert("Admin login required.");
+      return;
+    }
+
+    setMigrating(true);
+
+    const successfulIds = [...migratedIds];
+    let failedCount = 0;
+
+    try {
+      for (const oldArticle of pendingArticles) {
+        try {
+          let imageUrl = oldArticle.image || "";
+
+          // Upload old browser-stored images to Cloudinary.
+          if (imageUrl && imageUrl.startsWith("data:")) {
+            const blob = await fetch(imageUrl).then((res) => res.blob());
+
+            const file = new File(
+              [blob],
+              "legacy-article-cover.jpg",
+              { type: blob.type || "image/jpeg" }
+            );
+
+            const imageForm = new FormData();
+            imageForm.append("image", file);
+            imageForm.append("category", "Knowledge");
+
+            const imageResponse = await fetch(
+              `${API_URL}/media/upload`,
+              {
+                method: "POST",
+                headers: {
+                  Authorization: `Bearer ${token}`,
+                },
+                body: imageForm,
+              }
+            );
+
+            const imageData = await imageResponse.json();
+
+            if (!imageResponse.ok) {
+              throw new Error(
+                imageData.message || "Old cover image upload failed."
+              );
+            }
+
+            imageUrl = imageData.image.url;
+          }
+
+          const articleData = {
+            title: oldArticle.title || "Untitled Article",
+            category: categories.includes(oldArticle.category)
+              ? oldArticle.category
+              : "Fitness",
+            description: oldArticle.description || "",
+            content: oldArticle.content || "Content not available.",
+            image: imageUrl,
+            status:
+              oldArticle.status === "Draft" ? "Draft" : "Published",
+          };
+
+          if (!articleData.description.trim()) {
+            articleData.description = "Migrated article.";
+          }
+
+         console.log("SENDING ARTICLE TO BACKEND:", articleData);
+
+const response = await fetch(`${API_URL}/knowledge`, {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${token}`,
+  },
+  body: JSON.stringify(articleData),
+});
+
+console.log("MIGRATION RESPONSE STATUS:", response.status);
+
+const data = await response.json();
+
+console.log("MIGRATION RESPONSE DATA:", data);
+
+if (!response.ok) {
+  throw new Error(data.message || "Article migration failed.");
+}
+          successfulIds.push(String(oldArticle.id));
+
+          // Save progress after each successful article.
+          localStorage.setItem(
+            MIGRATED_KEY,
+            JSON.stringify(successfulIds)
+          );
+        } catch (error) {
+          console.error(
+            "Article migration failed:",
+            oldArticle.title,
+            error
+          );
+
+          failedCount++;
+        }
+      }
+
+      await loadArticles();
+
+      if (failedCount === 0) {
+        alert("All old articles migrated successfully!");
+      } else {
+        alert(
+          `${successfulIds.length - migratedIds.length} articles migrated. ${failedCount} failed. You can retry the remaining articles.`
+        );
+      }
+    } catch (error) {
+      console.error("Migration error:", error);
+      alert("Article migration could not be completed.");
+    } finally {
+      setMigrating(false);
+    }
+  };
+
+  // FILTER ARTICLES
   const filteredArticles = articles.filter((article) => {
     const searchText = search.toLowerCase();
 
     const matchesSearch =
       (article.title || "").toLowerCase().includes(searchText) ||
-      (article.description || "")
-        .toLowerCase()
-        .includes(searchText);
+      (article.description || "").toLowerCase().includes(searchText);
 
     const matchesFilter =
       filter === "All" || article.status === filter;
@@ -235,9 +544,7 @@ function KnowledgeHub() {
             CONTENT MANAGEMENT
           </span>
           <h1>Knowledge Hub</h1>
-          <p>
-            Create, manage and publish fitness knowledge.
-          </p>
+          <p>Create, manage and publish fitness knowledge.</p>
         </div>
 
         <button
@@ -252,6 +559,28 @@ function KnowledgeHub() {
           Create Article
         </button>
       </div>
+
+      {/* OLD ARTICLE MIGRATION */}
+      {legacyCount > 0 && (
+        <div className="knowledge-notice">
+          <CloudUpload size={22} />
+          <div>
+            <strong>{legacyCount} older articles found</strong>
+            <p>
+              These articles are still saved in this browser.
+              Migrate them to MongoDB to share them across devices.
+            </p>
+            <button
+              type="button"
+              onClick={migrateOldArticles}
+              disabled={migrating}
+              style={{ marginTop: "12px", padding: "10px 16px" }}
+            >
+              {migrating ? "Migrating..." : "Migrate Old Articles"}
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="knowledge-stats">
         <div className="knowledge-stat-card">
@@ -297,19 +626,18 @@ function KnowledgeHub() {
         </div>
       </div>
 
-      {filteredArticles.length > 0 ? (
+      {loading ? (
+        <div className="knowledge-empty">
+          <RefreshCw size={28} />
+          <h3>Loading your articles...</h3>
+        </div>
+      ) : filteredArticles.length > 0 ? (
         <div className="knowledge-grid">
           {filteredArticles.map((article) => (
-            <article
-              className="knowledge-card"
-              key={article.id}
-            >
+            <article className="knowledge-card" key={article.id}>
               {article.image ? (
                 <div className="knowledge-card-image">
-                  <img
-                    src={article.image}
-                    alt={article.title}
-                  />
+                  <img src={article.image} alt={article.title} />
                 </div>
               ) : (
                 <div className="knowledge-card-icon">
@@ -345,10 +673,7 @@ function KnowledgeHub() {
               <div className="knowledge-card-actions">
                 <button
                   onClick={() => {
-                    setForm({
-                      ...emptyForm,
-                      ...article,
-                    });
+                    setForm({ ...emptyForm, ...article });
                     setShowPreview(true);
                   }}
                   title="Preview article"
@@ -421,11 +746,12 @@ function KnowledgeHub() {
         </div>
       )}
 
+      {/* ARTICLE FORM */}
       {showForm && (
         <div
           className="knowledge-modal-overlay"
           onClick={(e) => {
-            if (e.target === e.currentTarget) {
+            if (e.target === e.currentTarget && !saving && !uploading) {
               resetForm();
             }
           }}
@@ -436,32 +762,36 @@ function KnowledgeHub() {
                 <span className="knowledge-eyebrow">
                   ARTICLE EDITOR
                 </span>
-                <h2>
-                  {editingId ? "Edit Article" : "Create Article"}
-                </h2>
+                <h2>{editingId ? "Edit Article" : "Create Article"}</h2>
               </div>
 
               <button
                 type="button"
                 onClick={resetForm}
+                disabled={saving || uploading}
               >
                 <X size={20} />
               </button>
             </div>
 
-            <form>
+            <form onSubmit={(e) => e.preventDefault()}>
               <label>Article Cover Image</label>
 
               <label className="knowledge-upload-area">
                 {form.image ? (
-                  <img
-                    src={form.image}
-                    alt="Article cover preview"
-                  />
+                  <img src={form.image} alt="Article cover preview" />
                 ) : (
                   <>
-                    <ImagePlus size={30} />
-                    <strong>Upload cover image</strong>
+                    {uploading ? (
+                      <RefreshCw size={30} />
+                    ) : (
+                      <ImagePlus size={30} />
+                    )}
+                    <strong>
+                      {uploading
+                        ? "Uploading image..."
+                        : "Upload cover image"}
+                    </strong>
                     <span>Choose a photo from your phone</span>
                   </>
                 )}
@@ -471,6 +801,7 @@ function KnowledgeHub() {
                   accept="image/*"
                   onChange={handleImageUpload}
                   hidden
+                  disabled={uploading || saving}
                 />
               </label>
 
@@ -479,11 +810,9 @@ function KnowledgeHub() {
                   type="button"
                   className="knowledge-remove-image"
                   onClick={() =>
-                    setForm((prev) => ({
-                      ...prev,
-                      image: "",
-                    }))
+                    setForm((prev) => ({ ...prev, image: "" }))
                   }
+                  disabled={saving}
                 >
                   <X size={15} />
                   Remove Image
@@ -515,10 +844,7 @@ function KnowledgeHub() {
                 }
               >
                 {categories.map((category) => (
-                  <option
-                    key={category}
-                    value={category}
-                  >
+                  <option key={category} value={category}>
                     {category}
                   </option>
                 ))}
@@ -549,6 +875,7 @@ function KnowledgeHub() {
                     content: e.target.value,
                   }))
                 }
+                required
               />
 
               <div className="knowledge-modal-actions">
@@ -556,6 +883,7 @@ function KnowledgeHub() {
                   type="button"
                   className="knowledge-cancel-button"
                   onClick={resetForm}
+                  disabled={saving || uploading}
                 >
                   Cancel
                 </button>
@@ -563,23 +891,21 @@ function KnowledgeHub() {
                 <button
                   type="button"
                   className="knowledge-draft-button"
-                  onClick={(e) =>
-                    handleSubmit(e, "Draft")
-                  }
+                  onClick={(e) => handleSubmit(e, "Draft")}
+                  disabled={saving || uploading}
                 >
                   <FileEdit size={16} />
-                  Save Draft
+                  {saving ? "Saving..." : "Save Draft"}
                 </button>
 
                 <button
                   type="button"
                   className="knowledge-add-button"
-                  onClick={(e) =>
-                    handleSubmit(e, "Published")
-                  }
+                  onClick={(e) => handleSubmit(e, "Published")}
+                  disabled={saving || uploading}
                 >
                   <Upload size={16} />
-                  Publish
+                  {saving ? "Saving..." : "Publish"}
                 </button>
               </div>
             </form>
@@ -587,6 +913,7 @@ function KnowledgeHub() {
         </div>
       )}
 
+      {/* ARTICLE PREVIEW */}
       {showPreview && (
         <div
           className="knowledge-modal-overlay"
