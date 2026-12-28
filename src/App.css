@@ -3557,3 +3557,34 @@ a {
   color: #777;
   text-align: center;
 }
+
+/* SHOW FULL IMAGE FOR SINGLE PHOTO TRANSFORMATIONS */
+.transformation-image-single img {
+  object-fit: contain !important;
+  object-position: center !important;
+  transform: none !important;
+}
+
+.transformation-card:hover .transformation-image-single img {
+  transform: none !important;
+}
+
+/* SINGLE PHOTO: USE NATURAL IMAGE HEIGHT */
+.transformation-image-single {
+  height: auto !important;
+  min-height: 230px;
+  overflow: hidden;
+}
+
+.transformation-image-single > div {
+  height: auto !important;
+  min-height: 0;
+}
+
+.transformation-image-single img {
+  width: 100%;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none;
+  object-fit: contain !important;
+}

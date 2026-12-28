@@ -54,21 +54,35 @@ function Home() {
         );
 
         setTransformations(
-          (transformationData.records || [])
-            .filter(
-              (record) =>
-                record.status === "Published" &&
-                record.permission === true &&
-                record.beforeImageId?.url &&
-                record.afterImageId?.url
-            )
-            .map((record) => ({
-              ...record,
-              id: record._id,
-              beforeImage: record.beforeImageId,
-              afterImage: record.afterImageId,
-            }))
-        );
+  (transformationData.records || [])
+    .filter((record) => {
+      if (
+        record.status !== "Published" ||
+        record.permission !== true
+      ) {
+        return false;
+      }
+
+      const type = record.type || "Comparison";
+
+      if (type === "Single") {
+        return Boolean(record.singleImageId?.url);
+      }
+
+      return Boolean(
+        record.beforeImageId?.url &&
+        record.afterImageId?.url
+      );
+    })
+    .map((record) => ({
+      ...record,
+      id: record._id,
+      type: record.type || "Comparison",
+      singleImage: record.singleImageId,
+      beforeImage: record.beforeImageId,
+      afterImage: record.afterImageId,
+    }))
+);
       } catch (error) {
         console.error("Error loading gallery images:", error);
         setTransformations([]);
@@ -535,74 +549,111 @@ function Home() {
                   transition={{ duration: 0.3 }}
                 >
                   <div
-                    className="transformation-image"
+                   className={`transformation-image ${
+  transformation.type === "Single" ? "transformation-image-single" : ""
+}`}
                     style={{
                       display: "grid",
-                      gridTemplateColumns: "1fr 1fr",
+                      gridTemplateColumns:
+                        transformation.type === "Single" ? "1fr" : "1fr 1fr",
                       gap: "0px",
                       position: "relative",
                       overflow: "hidden",
                     }}
                   >
-                    <div style={{ position: "relative", minWidth: 0 }}>
-                      <img
-                        src={transformation.beforeImage.url}
-                        alt={`${transformation.clientName} before transformation`}
-                        loading="lazy"
-                        style={{
-                          width: "100%",
-                          height: "100%",
-                          minHeight: "230px",
-                          objectFit: "contain",
-                          background: "#f1eee9",
-                          display: "block",
-                        }}
-                      />
-                      <span
-                        style={{
-                          position: "absolute",
-                          bottom: "12px",
-                          left: "10px",
-                          background: "rgba(0,0,0,0.75)",
-                          color: "#fff",
-                          padding: "7px 11px",
-                          fontSize: "11px",
-                          letterSpacing: "1px",
-                        }}
-                      >
-                        BEFORE
-                      </span>
-                    </div>
+                    {transformation.type === "Single" ? (
+                      <div style={{ position: "relative", minWidth: 0 }}>
+                        <img
+                          src={transformation.singleImage.url}
+                          alt={`${transformation.clientName} transformation`}
+                          loading="lazy"
+                         style={{
+  width: "100%",
+  height: "auto",
+  minHeight: "0",
+  objectFit: "contain",
+  background: "#f1eee9",
+  display: "block",
+}}
+                        />
+                        <span
+                          style={{
+                            position: "absolute",
+                            bottom: "12px",
+                            left: "10px",
+                            background: "rgba(0,0,0,0.75)",
+                            color: "#fff",
+                            padding: "7px 11px",
+                            fontSize: "11px",
+                            letterSpacing: "1px",
+                          }}
+                        >
+                          TRANSFORMATION
+                        </span>
+                      </div>
+                    ) : (
+                      <>
+                        <div style={{ position: "relative", minWidth: 0 }}>
+                          <img
+                            src={transformation.beforeImage.url}
+                            alt={`${transformation.clientName} before transformation`}
+                            loading="lazy"
+                            style={{
+                              width: "100%",
+                              height: "100%",
+                              minHeight: "230px",
+                              objectFit: "contain",
+                              background: "#f1eee9",
+                              display: "block",
+                            }}
+                          />
+                          <span
+                            style={{
+                              position: "absolute",
+                              bottom: "12px",
+                              left: "10px",
+                              background: "rgba(0,0,0,0.75)",
+                              color: "#fff",
+                              padding: "7px 11px",
+                              fontSize: "11px",
+                              letterSpacing: "1px",
+                            }}
+                          >
+                            BEFORE
+                          </span>
+                        </div>
 
-                    <div style={{ position: "relative", minWidth: 0 }}>
-                      <img
-                        src={transformation.afterImage.url}
-                        alt={`${transformation.clientName} after transformation`}
-                        loading="lazy"
-                        style={{
-                          width: "100%",
-                          height: "100%",
-                          minHeight: "230px",
-                          objectFit: "contain",
-                          background: "#f1eee9",
-                          display: "block",
-                        }}
-                      />
-                      <span
-                        style={{
-                          position: "absolute",
-                          bottom: "12px",
-                          left: "10px",
-                          background: "rgba(0,0,0,0.75)",
-                          color: "#fff",
-                          padding: "7px 11px",
-                          fontSize: "11px",
-                          letterSpacing: "1px",
-                        }}
-                      >
-                        AFTER
-                      </span>
-                    </div>
+                        <div style={{ position: "relative", minWidth: 0 }}>
+                          <img
+                            src={transformation.afterImage.url}
+                            alt={`${transformation.clientName} after transformation`}
+                            loading="lazy"
+                            style={{
+                              width: "100%",
+                              height: "100%",
+                              minHeight: "230px",
+                              objectFit: "contain",
+                              background: "#f1eee9",
+                              display: "block",
+                            }}
+                          />
+                          <span
+                            style={{
+                              position: "absolute",
+                              bottom: "12px",
+                              left: "10px",
+                              background: "rgba(0,0,0,0.75)",
+                              color: "#fff",
+                              padding: "7px 11px",
+                              fontSize: "11px",
+                              letterSpacing: "1px",
+                            }}
+                          >
+                            AFTER
+                          </span>
+                        </div>
+                      </>
+                    )}
                   </div>
 
                   <div className="transformation-info">

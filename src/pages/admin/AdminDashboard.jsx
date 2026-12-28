@@ -20,7 +20,6 @@ import {
   Images,
   BookOpen,
   Settings,
-  Bell,
   Search,
   ArrowUpRight,
   Menu,
@@ -68,6 +67,7 @@ function AdminDashboard() {
   const [isTopbarVisible, setIsTopbarVisible] = useState(true);
 
   const [clients, setClients] = useState([]);
+  const [dashboardSearch, setDashboardSearch] = useState("");
   const [payments, setPayments] = useState([]);
   const [plans, setPlans] = useState([]);
   const [media, setMedia] = useState([]);
@@ -313,12 +313,28 @@ useEffect(() => {
   ).length;
 
   const recentRegistrations = [...clients]
-    .sort(
-      (a, b) =>
-        new Date(b.createdAt || 0).getTime() -
-        new Date(a.createdAt || 0).getTime()
-    )
-    .slice(0, 5);
+  .filter((client) => {
+    const search = dashboardSearch.trim().toLowerCase();
+
+    if (!search) return true;
+
+    return [
+      client.fullName,
+      client.email,
+      client.phone,
+      client.packageName,
+      client.packageType,
+      client.registrationStatus,
+    ].some((value) =>
+      String(value || "").toLowerCase().includes(search)
+    );
+  })
+  .sort(
+    (a, b) =>
+      new Date(b.createdAt || 0).getTime() -
+      new Date(a.createdAt || 0).getTime()
+  )
+  .slice(0, 5);
 
   const recentPayments = [...payments]
     .sort(
@@ -501,22 +517,17 @@ useEffect(() => {
 
           <div className="dashboard-search">
             <Search size={18} />
-            <input
-              type="search"
-              placeholder="Search anything..."
-              aria-label="Search dashboard"
-            />
+          <input
+  type="search"
+  placeholder="Search clients by name, email, phone..."
+  aria-label="Search clients"
+  value={dashboardSearch}
+  onChange={(e) => setDashboardSearch(e.target.value)}
+/>
           </div>
 
           <div className="dashboard-top-actions">
-            <button
-              type="button"
-              className="notification-button"
-              aria-label="Notifications"
-            >
-              <Bell size={20} />
-              <span />
-            </button>
+            
 
             <div className="top-profile">V</div>
           </div>
@@ -684,8 +695,16 @@ useEffect(() => {
                   ) : recentRegistrations.length === 0 ? (
                     <div className="empty-dashboard">
                       <Users size={30} />
-                      <h3>No registrations yet</h3>
-                      <p>New client registrations will appear here.</p>
+                      <h3>
+  {dashboardSearch.trim()
+    ? "No matching clients found"
+    : "No registrations yet"}
+</h3>
+<p>
+  {dashboardSearch.trim()
+    ? "Try another name, email, or phone number."
+    : "New client registrations will appear here."}
+</p>
                     </div>
                   ) : (
                     <div className="dashboard-activity-list">

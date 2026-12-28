@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import {
   ImagePlus,
@@ -17,9 +18,10 @@ import {
 import "./ProgressPhotos.css";
 
 const API_URL = "https://vishal-backend-ypnc.onrender.com/api";
-
 const emptyForm = {
   clientName: "",
+  type: "Comparison",
+  singleImageId: "",
   beforeImageId: "",
   afterImageId: "",
   duration: "",
@@ -47,7 +49,7 @@ function ProgressPhotos() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  // LOAD MEDIA AND TRANSFORMATIONS FROM BACKEND
+  // LOAD MEDIA AND TRANSFORMATIONS
   const loadData = async () => {
     try {
       const token = getToken();
@@ -107,7 +109,6 @@ function ProgressPhotos() {
   const getImage = (id) => {
     if (!id) return null;
 
-    // Supports populated backend image objects.
     if (typeof id === "object") {
       return id;
     }
@@ -117,7 +118,7 @@ function ProgressPhotos() {
 
   // OPEN ADD FORM
   const openAddForm = () => {
-    setForm(emptyForm);
+    setForm({ ...emptyForm });
     setEditingId(null);
     setShowForm(true);
   };
@@ -126,10 +127,19 @@ function ProgressPhotos() {
   const openEditForm = (record) => {
     setForm({
       clientName: record.clientName || "",
+      type: record.type || "Comparison",
+      singleImageId:
+        record.singleImageId?._id ||
+        record.singleImageId ||
+        "",
       beforeImageId:
-        record.beforeImageId?._id || record.beforeImageId || "",
+        record.beforeImageId?._id ||
+        record.beforeImageId ||
+        "",
       afterImageId:
-        record.afterImageId?._id || record.afterImageId || "",
+        record.afterImageId?._id ||
+        record.afterImageId ||
+        "",
       duration: record.duration || "",
       description: record.description || "",
       status: record.status || "Draft",
@@ -144,23 +154,35 @@ function ProgressPhotos() {
   const closeForm = () => {
     setShowForm(false);
     setEditingId(null);
-    setForm(emptyForm);
+    setForm({ ...emptyForm });
   };
 
   // ADD OR UPDATE TRANSFORMATION
   const handleSubmit = async (event) => {
     event.preventDefault();
 
-    if (
-      !form.clientName.trim() ||
-      !form.beforeImageId ||
-      !form.afterImageId
-    ) {
-      alert("Please enter the client name and select both photos.");
+    if (!form.clientName.trim()) {
+      alert("Please enter the client name.");
       return;
     }
 
-    if (form.beforeImageId === form.afterImageId) {
+    if (form.type === "Single" && !form.singleImageId) {
+      alert("Please select a transformation photo.");
+      return;
+    }
+
+    if (
+      form.type === "Comparison" &&
+      (!form.beforeImageId || !form.afterImageId)
+    ) {
+      alert("Please select both Before and After photos.");
+      return;
+    }
+
+    if (
+      form.type === "Comparison" &&
+      form.beforeImageId === form.afterImageId
+    ) {
       alert("Please select two different photos.");
       return;
     }
@@ -170,17 +192,24 @@ function ProgressPhotos() {
       return;
     }
 
-    const beforeImage = media.find(
-      (image) => image.id === form.beforeImageId
+    const selectedIds =
+      form.type === "Single"
+        ? [form.singleImageId]
+        : [form.beforeImageId, form.afterImageId];
+
+    const selectedImages = selectedIds.map((id) =>
+      media.find((image) => image.id === id)
     );
 
-    const afterImage = media.find(
-      (image) => image.id === form.afterImageId
-    );
-
-    if (!beforeImage || !afterImage) {
+    if (
+      selectedImages.some(
+        (image) =>
+          !image ||
+          image.category?.toLowerCase() !== "transformations"
+      )
+    ) {
       alert(
-        "One or both selected images are unavailable in Media Library."
+        "One or more selected images are unavailable. Please check Media Library."
       );
       return;
     }
@@ -194,8 +223,13 @@ function ProgressPhotos() {
 
     const payload = {
       clientName: form.clientName.trim(),
-      beforeImageId: form.beforeImageId,
-      afterImageId: form.afterImageId,
+      type: form.type,
+      singleImageId:
+        form.type === "Single" ? form.singleImageId : null,
+      beforeImageId:
+        form.type === "Comparison" ? form.beforeImageId : null,
+      afterImageId:
+        form.type === "Comparison" ? form.afterImageId : null,
       duration: form.duration.trim(),
       description: form.description.trim(),
       status: form.status,
@@ -228,7 +262,6 @@ function ProgressPhotos() {
       }
 
       await loadData();
-
       closeForm();
 
       alert(
@@ -374,7 +407,8 @@ function ProgressPhotos() {
           <h1>Progress Photos</h1>
 
           <p>
-            Manage before-and-after stories displayed on your public website.
+            Manage single-photo stories and before-and-after
+            transformations displayed on your public website.
           </p>
         </div>
 
@@ -458,6 +492,8 @@ function ProgressPhotos() {
       ) : filteredRecords.length > 0 ? (
         <div className="progress-photos-grid">
           {filteredRecords.map((record) => {
+            const type = record.type || "Comparison";
+            const single = getImage(record.singleImageId);
             const before = getImage(record.beforeImageId);
             const after = getImage(record.afterImageId);
 
@@ -466,32 +502,49 @@ function ProgressPhotos() {
                 className="progress-photos-card"
                 key={record._id}
               >
-                <div className="progress-photos-comparison">
-                  {before?.url ? (
-                    <img
-                      src={before.url}
-                      alt="Before transformation"
-                    />
-                  ) : (
-                    <div className="progress-photo-missing">
-                      Before image unavailable
-                    </div>
-                  )}
+                {type === "Single" ? (
+                  <div className="progress-photos-single-image">
+                    {single?.url ? (
+                      <img
+                        src={single.url}
+                        alt={`${record.clientName} transformation`}
+                      />
+                    ) : (
+                      <div className="progress-photo-missing">
+                        Transformation image unavailable
+                      </div>
+                    )}
 
-                  {after?.url ? (
-                    <img
-                      src={after.url}
-                      alt="After transformation"
-                    />
-                  ) : (
-                    <div className="progress-photo-missing">
-                      After image unavailable
-                    </div>
-                  )}
+                    <span>SINGLE PHOTO</span>
+                  </div>
+                ) : (
+                  <div className="progress-photos-comparison">
+                    {before?.url ? (
+                      <img
+                        src={before.url}
+                        alt="Before transformation"
+                      />
+                    ) : (
+                      <div className="progress-photo-missing">
+                        Before image unavailable
+                      </div>
+                    )}
 
-                  <span>BEFORE</span>
-                  <span>AFTER</span>
-                </div>
+                    {after?.url ? (
+                      <img
+                        src={after.url}
+                        alt="After transformation"
+                      />
+                    ) : (
+                      <div className="progress-photo-missing">
+                        After image unavailable
+                      </div>
+                    )}
+
+                    <span>BEFORE</span>
+                    <span>AFTER</span>
+                  </div>
+                )}
 
                 <div className="progress-photos-card-content">
                   <div className="progress-photos-card-top">
@@ -602,6 +655,25 @@ function ProgressPhotos() {
             </div>
 
             <label>
+              Post type *
+              <select
+                value={form.type}
+                onChange={(event) =>
+                  setForm({
+                    ...form,
+                    type: event.target.value,
+                    singleImageId: "",
+                    beforeImageId: "",
+                    afterImageId: "",
+                  })
+                }
+              >
+                <option value="Single">Single Photo</option>
+                <option value="Comparison">Before &amp; After</option>
+              </select>
+            </label>
+
+            <label>
               Client name or display name *
               <input
                 value={form.clientName}
@@ -616,49 +688,75 @@ function ProgressPhotos() {
               />
             </label>
 
-            <label>
-              Before photo *
-              <select
-                value={form.beforeImageId}
-                onChange={(event) =>
-                  setForm({
-                    ...form,
-                    beforeImageId: event.target.value,
-                  })
-                }
-                required
-              >
-                <option value="">Select before photo</option>
+            {form.type === "Single" ? (
+              <label>
+                Transformation photo *
+                <select
+                  value={form.singleImageId}
+                  onChange={(event) =>
+                    setForm({
+                      ...form,
+                      singleImageId: event.target.value,
+                    })
+                  }
+                  required
+                >
+                  <option value="">Select a photo</option>
 
-                {transformationMedia.map((image) => (
-                  <option key={image.id} value={image.id}>
-                    {image.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                  {transformationMedia.map((image) => (
+                    <option key={image.id} value={image.id}>
+                      {image.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <>
+                <label>
+                  Before photo *
+                  <select
+                    value={form.beforeImageId}
+                    onChange={(event) =>
+                      setForm({
+                        ...form,
+                        beforeImageId: event.target.value,
+                      })
+                    }
+                    required
+                  >
+                    <option value="">Select before photo</option>
 
-            <label>
-              After photo *
-              <select
-                value={form.afterImageId}
-                onChange={(event) =>
-                  setForm({
-                    ...form,
-                    afterImageId: event.target.value,
-                  })
-                }
-                required
-              >
-                <option value="">Select after photo</option>
+                    {transformationMedia.map((image) => (
+                      <option key={image.id} value={image.id}>
+                        {image.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
-                {transformationMedia.map((image) => (
-                  <option key={image.id} value={image.id}>
-                    {image.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                <label>
+                  After photo *
+                  <select
+                    value={form.afterImageId}
+                    onChange={(event) =>
+                      setForm({
+                        ...form,
+                        afterImageId: event.target.value,
+                      })
+                    }
+                    required
+                  >
+                    <option value="">Select after photo</option>
+
+                    {transformationMedia.map((image) => (
+                      <option key={image.id} value={image.id}>
+                        {image.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </>
+            )}
 
             {transformationMedia.length === 0 && (
               <p>
@@ -780,24 +878,38 @@ function ProgressPhotos() {
             </p>
 
             <div className="progress-photos-preview-grid">
-              {getImage(preview.beforeImageId)?.url && (
-                <div>
-                  <img
-                    src={getImage(preview.beforeImageId).url}
-                    alt="Before"
-                  />
-                  <strong>BEFORE</strong>
-                </div>
-              )}
+              {(preview.type || "Comparison") === "Single" ? (
+                getImage(preview.singleImageId)?.url && (
+                  <div>
+                    <img
+                      src={getImage(preview.singleImageId).url}
+                      alt="Transformation"
+                    />
+                    <strong>TRANSFORMATION</strong>
+                  </div>
+                )
+              ) : (
+                <>
+                  {getImage(preview.beforeImageId)?.url && (
+                    <div>
+                      <img
+                        src={getImage(preview.beforeImageId).url}
+                        alt="Before"
+                      />
+                      <strong>BEFORE</strong>
+                    </div>
+                  )}
 
-              {getImage(preview.afterImageId)?.url && (
-                <div>
-                  <img
-                    src={getImage(preview.afterImageId).url}
-                    alt="After"
-                  />
-                  <strong>AFTER</strong>
-                </div>
+                  {getImage(preview.afterImageId)?.url && (
+                    <div>
+                      <img
+                        src={getImage(preview.afterImageId).url}
+                        alt="After"
+                      />
+                      <strong>AFTER</strong>
+                    </div>
+                  )}
+                </>
               )}
             </div>
 
