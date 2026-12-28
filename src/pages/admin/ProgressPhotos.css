@@ -607,3 +607,148 @@
   object-fit: contain;
   object-position: center;
 }
+
+
+/* TRANSFORMATION TYPE SELECTOR */
+
+.progress-photos-type-selector {
+  margin-bottom: 22px;
+}
+
+.progress-photos-type-selector > span {
+  display: block;
+  margin-bottom: 12px;
+  color: #555;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.progress-photos-type-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.progress-photos-type-options button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+  padding: 17px;
+  border: 1px solid #e4dfd7;
+  border-radius: 10px;
+  background: #fff;
+  color: #555;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.progress-photos-type-options button svg {
+  color: #a47d54;
+}
+
+.progress-photos-type-options button strong {
+  font-size: 14px;
+}
+
+.progress-photos-type-options button small {
+  color: #888;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.progress-photos-type-options button.active {
+  border: 2px solid #c19a6b;
+  background: #f8f4ee;
+  color: #292929;
+}
+
+.progress-photos-type-options button:focus-visible {
+  outline: 2px solid #c19a6b;
+  outline-offset: 3px;
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+  .progress-photos-type-options {
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+
+  .progress-photos-type-options button {
+    padding: 13px 10px;
+    min-height: 125px;
+  }
+
+  .progress-photos-type-options button strong {
+    font-size: 12px;
+  }
+
+  .progress-photos-type-options button small {
+    font-size: 10px;
+  }
+}
+
+
+/* DIRECT IMAGE UPLOAD PREVIEW */
+.progress-file-upload {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.progress-file-upload input[type="file"] {
+  width: 100%;
+  max-width: 100%;
+  padding: 12px;
+  border: 1px dashed #c19a6b;
+  border-radius: 12px;
+  background: #faf9f6;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+.progress-file-preview {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: 10px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid #e8e3da;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.progress-file-preview img {
+  display: block;
+  flex: 0 0 76px;
+  width: 76px !important;
+  height: 76px !important;
+  max-width: 76px !important;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.progress-file-preview span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: #666;
+}
+
+.progress-file-current {
+  padding: 10px;
+  border-radius: 8px;
+  background: #f7f5f0;
+  font-size: 13px;
+  color: #666;
+}

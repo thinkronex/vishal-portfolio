@@ -18,6 +18,7 @@ import {
 import "./ProgressPhotos.css";
 
 const API_URL = "https://vishal-backend-ypnc.onrender.com/api";
+
 const emptyForm = {
   clientName: "",
   type: "Comparison",
@@ -34,10 +35,44 @@ function getToken() {
   return localStorage.getItem("vishalAdminToken");
 }
 
+// UPLOAD IMAGE TO CLOUDINARY THROUGH BACKEND
+const uploadTransformationImage = async (file) => {
+  const token = getToken();
+
+  if (!token) {
+    throw new Error("Admin session expired. Please log in again.");
+  }
+
+  const uploadData = new FormData();
+  uploadData.append("image", file);
+  uploadData.append("category", "Transformations");
+
+  const response = await fetch(`${API_URL}/media/upload`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: uploadData,
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Image upload failed.");
+  }
+
+  return data.image;
+};
+
 function ProgressPhotos() {
   const [media, setMedia] = useState([]);
   const [records, setRecords] = useState([]);
-  const [form, setForm] = useState(emptyForm);
+
+  const [singleFile, setSingleFile] = useState(null);
+  const [beforeFile, setBeforeFile] = useState(null);
+  const [afterFile, setAfterFile] = useState(null);
+
+  const [form, setForm] = useState({ ...emptyForm });
 
   const [editingId, setEditingId] = useState(null);
   const [showForm, setShowForm] = useState(false);
@@ -116,9 +151,17 @@ function ProgressPhotos() {
     return media.find((image) => image.id === id) || null;
   };
 
+  // RESET SELECTED FILES
+  const resetFiles = () => {
+    setSingleFile(null);
+    setBeforeFile(null);
+    setAfterFile(null);
+  };
+
   // OPEN ADD FORM
   const openAddForm = () => {
     setForm({ ...emptyForm });
+    resetFiles();
     setEditingId(null);
     setShowForm(true);
   };
@@ -146,6 +189,7 @@ function ProgressPhotos() {
       permission: Boolean(record.permission),
     });
 
+    resetFiles();
     setEditingId(record._id);
     setShowForm(true);
   };
@@ -155,6 +199,20 @@ function ProgressPhotos() {
     setShowForm(false);
     setEditingId(null);
     setForm({ ...emptyForm });
+    resetFiles();
+  };
+
+  // CHANGE TRANSFORMATION TYPE
+  const changeType = (type) => {
+    setForm((previous) => ({
+      ...previous,
+      type,
+      singleImageId: "",
+      beforeImageId: "",
+      afterImageId: "",
+    }));
+
+    resetFiles();
   };
 
   // ADD OR UPDATE TRANSFORMATION
@@ -166,51 +224,29 @@ function ProgressPhotos() {
       return;
     }
 
-    if (form.type === "Single" && !form.singleImageId) {
-      alert("Please select a transformation photo.");
+    if (
+      form.type === "Single" &&
+      !singleFile &&
+      !form.singleImageId
+    ) {
+      alert("Please choose a transformation photo.");
       return;
     }
 
     if (
       form.type === "Comparison" &&
-      (!form.beforeImageId || !form.afterImageId)
+      ((!beforeFile && !form.beforeImageId) ||
+        (!afterFile && !form.afterImageId))
     ) {
-      alert("Please select both Before and After photos.");
+      alert("Please choose both Before and After photos.");
       return;
     }
 
     if (
-      form.type === "Comparison" &&
-      form.beforeImageId === form.afterImageId
+      form.status === "Published" &&
+      !form.permission
     ) {
-      alert("Please select two different photos.");
-      return;
-    }
-
-    if (form.status === "Published" && !form.permission) {
       alert("Client permission is required before publishing.");
-      return;
-    }
-
-    const selectedIds =
-      form.type === "Single"
-        ? [form.singleImageId]
-        : [form.beforeImageId, form.afterImageId];
-
-    const selectedImages = selectedIds.map((id) =>
-      media.find((image) => image.id === id)
-    );
-
-    if (
-      selectedImages.some(
-        (image) =>
-          !image ||
-          image.category?.toLowerCase() !== "transformations"
-      )
-    ) {
-      alert(
-        "One or more selected images are unavailable. Please check Media Library."
-      );
       return;
     }
 
@@ -221,24 +257,66 @@ function ProgressPhotos() {
       return;
     }
 
-    const payload = {
-      clientName: form.clientName.trim(),
-      type: form.type,
-      singleImageId:
-        form.type === "Single" ? form.singleImageId : null,
-      beforeImageId:
-        form.type === "Comparison" ? form.beforeImageId : null,
-      afterImageId:
-        form.type === "Comparison" ? form.afterImageId : null,
-      duration: form.duration.trim(),
-      description: form.description.trim(),
-      status: form.status,
-      permission: form.permission,
-    };
-
     setSaving(true);
 
     try {
+      let singleImageId = form.singleImageId;
+      let beforeImageId = form.beforeImageId;
+      let afterImageId = form.afterImageId;
+
+      // UPLOAD SINGLE PHOTO
+      if (form.type === "Single" && singleFile) {
+        const uploadedImage =
+          await uploadTransformationImage(singleFile);
+
+        singleImageId = uploadedImage._id;
+      }
+
+      // UPLOAD BEFORE AND AFTER PHOTOS
+      if (form.type === "Comparison") {
+        if (beforeFile) {
+          const uploadedBefore =
+            await uploadTransformationImage(beforeFile);
+
+          beforeImageId = uploadedBefore._id;
+        }
+
+        if (afterFile) {
+          const uploadedAfter =
+            await uploadTransformationImage(afterFile);
+
+          afterImageId = uploadedAfter._id;
+        }
+      }
+
+      if (
+        form.type === "Comparison" &&
+        beforeImageId === afterImageId
+      ) {
+        throw new Error(
+          "Before and After photos must be different."
+        );
+      }
+
+      const payload = {
+        clientName: form.clientName.trim(),
+        type: form.type,
+
+        singleImageId:
+          form.type === "Single" ? singleImageId : null,
+
+        beforeImageId:
+          form.type === "Comparison" ? beforeImageId : null,
+
+        afterImageId:
+          form.type === "Comparison" ? afterImageId : null,
+
+        duration: form.duration.trim(),
+        description: form.description.trim(),
+        status: form.status,
+        permission: form.permission,
+      };
+
       const response = await fetch(
         editingId
           ? `${API_URL}/transformations/${editingId}`
@@ -389,11 +467,20 @@ function ProgressPhotos() {
     (record) => record.status !== "Published"
   ).length;
 
-  // AVAILABLE TRANSFORMATION PHOTOS
-  const transformationMedia = media.filter(
-    (image) =>
-      image.category?.toLowerCase() === "transformations"
-  );
+  // SELECTED FILE PREVIEW COMPONENT
+  const renderFilePreview = (file, label) => {
+    if (!file) return null;
+
+    return (
+      <div className="progress-file-preview">
+        <img
+          src={URL.createObjectURL(file)}
+          alt={`${label} preview`}
+        />
+        <span>{file.name}</span>
+      </div>
+    );
+  };
 
   return (
     <div className="progress-photos-page">
@@ -427,11 +514,12 @@ function ProgressPhotos() {
         <Images size={22} />
 
         <div>
-          <strong>Connected to Cloud Media Library</strong>
+          <strong>Direct Photo Upload</strong>
 
           <p>
-            Select existing images from your Transformations category.
-            Photos are stored in Cloudinary and referenced through MongoDB.
+            Choose photos directly from your computer.
+            Images are securely uploaded to Cloudinary and saved
+            in your Media Library.
           </p>
         </div>
       </div>
@@ -617,7 +705,8 @@ function ProgressPhotos() {
           <h3>No transformations found</h3>
 
           <p>
-            Add a transformation using photos already saved in your Media Library.
+            Add your first transformation by choosing photos
+            directly from your computer.
           </p>
 
           <button type="button" onClick={openAddForm}>
@@ -649,30 +738,42 @@ function ProgressPhotos() {
               <button
                 type="button"
                 onClick={closeForm}
+                disabled={saving}
               >
                 <X size={21} />
               </button>
             </div>
 
-            <label>
-              Post type *
-              <select
-                value={form.type}
-                onChange={(event) =>
-                  setForm({
-                    ...form,
-                    type: event.target.value,
-                    singleImageId: "",
-                    beforeImageId: "",
-                    afterImageId: "",
-                  })
-                }
-              >
-                <option value="Single">Single Photo</option>
-                <option value="Comparison">Before &amp; After</option>
-              </select>
-            </label>
+            {/* TRANSFORMATION TYPE */}
+            <div className="progress-photos-type-selector">
+              <span>Choose Transformation Type *</span>
 
+              <div className="progress-photos-type-options">
+                <button
+                  type="button"
+                  className={form.type === "Single" ? "active" : ""}
+                  onClick={() => changeType("Single")}
+                  disabled={saving}
+                >
+                  <ImagePlus size={22} />
+                  <strong>Single Photo</strong>
+                  <small>Upload one transformation photo</small>
+                </button>
+
+                <button
+                  type="button"
+                  className={form.type === "Comparison" ? "active" : ""}
+                  onClick={() => changeType("Comparison")}
+                  disabled={saving}
+                >
+                  <Images size={22} />
+                  <strong>Before & After</strong>
+                  <small>Compare two transformation photos</small>
+                </button>
+              </div>
+            </div>
+
+            {/* CLIENT NAME */}
             <label>
               Client name or display name *
               <input
@@ -688,83 +789,81 @@ function ProgressPhotos() {
               />
             </label>
 
-            {form.type === "Single" ? (
-              <label>
+            {/* SINGLE PHOTO UPLOAD */}
+            {form.type === "Single" && (
+              <label className="progress-file-upload">
                 Transformation photo *
-                <select
-                  value={form.singleImageId}
+
+                <input
+                  type="file"
+                  accept="image/*"
                   onChange={(event) =>
-                    setForm({
-                      ...form,
-                      singleImageId: event.target.value,
-                    })
+                    setSingleFile(event.target.files?.[0] || null)
                   }
-                  required
-                >
-                  <option value="">Select a photo</option>
+                  required={!form.singleImageId && !singleFile}
+                  disabled={saving}
+                />
 
-                  {transformationMedia.map((image) => (
-                    <option key={image.id} value={image.id}>
-                      {image.name}
-                    </option>
-                  ))}
-                </select>
+                {renderFilePreview(singleFile, "Transformation")}
+
+                {!singleFile && form.singleImageId && (
+                  <div className="progress-file-current">
+                    Current photo is saved. Choose a new file to replace it.
+                  </div>
+                )}
               </label>
-            ) : (
-              <>
-                <label>
-                  Before photo *
-                  <select
-                    value={form.beforeImageId}
-                    onChange={(event) =>
-                      setForm({
-                        ...form,
-                        beforeImageId: event.target.value,
-                      })
-                    }
-                    required
-                  >
-                    <option value="">Select before photo</option>
+            )}
 
-                    {transformationMedia.map((image) => (
-                      <option key={image.id} value={image.id}>
-                        {image.name}
-                      </option>
-                    ))}
-                  </select>
+            {/* BEFORE AND AFTER UPLOAD */}
+            {form.type === "Comparison" && (
+              <>
+                <label className="progress-file-upload">
+                  Before photo *
+
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(event) =>
+                      setBeforeFile(event.target.files?.[0] || null)
+                    }
+                    required={!form.beforeImageId && !beforeFile}
+                    disabled={saving}
+                  />
+
+                  {renderFilePreview(beforeFile, "Before")}
+
+                  {!beforeFile && form.beforeImageId && (
+                    <div className="progress-file-current">
+                      Current Before photo is saved. Choose a new file to replace it.
+                    </div>
+                  )}
                 </label>
 
-                <label>
+                <label className="progress-file-upload">
                   After photo *
-                  <select
-                    value={form.afterImageId}
-                    onChange={(event) =>
-                      setForm({
-                        ...form,
-                        afterImageId: event.target.value,
-                      })
-                    }
-                    required
-                  >
-                    <option value="">Select after photo</option>
 
-                    {transformationMedia.map((image) => (
-                      <option key={image.id} value={image.id}>
-                        {image.name}
-                      </option>
-                    ))}
-                  </select>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(event) =>
+                      setAfterFile(event.target.files?.[0] || null)
+                    }
+                    required={!form.afterImageId && !afterFile}
+                    disabled={saving}
+                  />
+
+                  {renderFilePreview(afterFile, "After")}
+
+                  {!afterFile && form.afterImageId && (
+                    <div className="progress-file-current">
+                      Current After photo is saved. Choose a new file to replace it.
+                    </div>
+                  )}
                 </label>
               </>
             )}
 
-            {transformationMedia.length === 0 && (
-              <p>
-                No transformation photos available. Upload photos
-                under the Transformations category in Media Library first.
-              </p>
-            )}
-
+            {/* DURATION */}
             <label>
               Transformation duration
               <input
@@ -779,6 +878,7 @@ function ProgressPhotos() {
               />
             </label>
 
+            {/* DESCRIPTION */}
             <label>
               Story or description
               <textarea
@@ -794,6 +894,7 @@ function ProgressPhotos() {
               />
             </label>
 
+            {/* PUBLICATION STATUS */}
             <label>
               Publication status
               <select
@@ -810,6 +911,7 @@ function ProgressPhotos() {
               </select>
             </label>
 
+            {/* CLIENT PERMISSION */}
             <label className="progress-photos-permission">
               <input
                 type="checkbox"
@@ -825,6 +927,7 @@ function ProgressPhotos() {
               I confirm that the client has given permission to publish these photos.
             </label>
 
+            {/* FORM ACTIONS */}
             <div className="progress-photos-modal-actions">
               <button
                 type="button"
@@ -843,7 +946,7 @@ function ProgressPhotos() {
                 <Save size={17} />
 
                 {saving
-                  ? "Saving..."
+                  ? "Uploading and Saving..."
                   : editingId
                     ? "Save Changes"
                     : "Save Transformation"}

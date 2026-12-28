@@ -22,6 +22,12 @@ const categories = [
   "All",
   "Achievements",
   "Certifications",
+];
+
+// Keep these categories for existing images and migration.
+const existingCategories = [
+  "Achievements",
+  "Certifications",
   "Transformations",
   "Knowledge",
 ];
@@ -52,7 +58,7 @@ function MediaLibrary() {
 
   const [category, setCategory] = useState("All");
   const [uploadCategory, setUploadCategory] =
-    useState("Transformations");
+    useState("Achievements");
   const [search, setSearch] = useState("");
 
   const [hasChanges, setHasChanges] = useState(false);
@@ -223,7 +229,7 @@ function MediaLibrary() {
           formData.append("image", file);
           formData.append(
             "category",
-            categories.includes(image.category)
+existingCategories.includes(image.category)
               ? image.category
               : "Transformations"
           );
@@ -513,18 +519,19 @@ function MediaLibrary() {
         </label>
 
         <select
-          id="upload-category"
-          value={uploadCategory}
-          onChange={(event) =>
-            setUploadCategory(event.target.value)
-          }
-        >
-          {categories.slice(1).map((item) => (
-            <option key={item} value={item}>
-              {item}
-            </option>
-          ))}
-        </select>
+  id="upload-category"
+  value={uploadCategory}
+  onChange={(event) =>
+    setUploadCategory(event.target.value)
+  }
+>
+  {categories.slice(1).map((item) => (
+    <option key={item} value={item}>
+      {item}
+    </option>
+  ))}
+</select>
+
       </div>
 
       {/* SEARCH AND FILTERS */}
@@ -613,18 +620,24 @@ function MediaLibrary() {
                   {image.name}
                 </strong>
 
-                <select
-                  value={image.category}
-                  onChange={(event) =>
-                    changeCategory(image.id, event.target.value)
-                  }
-                >
-                  {categories.slice(1).map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </select>
+               <select
+  value={image.category}
+  onChange={(event) =>
+    changeCategory(image.id, event.target.value)
+  }
+>
+  {!categories.slice(1).includes(image.category) && (
+    <option value={image.category} disabled>
+      {image.category} (existing)
+    </option>
+  )}
+
+  {categories.slice(1).map((item) => (
+    <option key={item} value={item}>
+      {item}
+    </option>
+  ))}
+</select>
               </div>
             </article>
           ))}
