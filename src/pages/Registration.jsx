@@ -1,7 +1,13 @@
 
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Dumbbell, CheckCircle2, CreditCard } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Dumbbell,
+  CheckCircle2,
+  CreditCard,
+} from "lucide-react";
 import "./Registration.css";
 
 function Registration() {
@@ -24,6 +30,8 @@ function Registration() {
     packageName: initialPackage,
   });
 
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   const packagePrices = {
     "Workout Only Plan - ₹999": 999,
     "Workout & Nutritional Guidance - ₹1,499": 1499,
@@ -37,10 +45,14 @@ function Registration() {
   const selectedPrice = packagePrices[form.packageName] || 0;
 
   const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setForm((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!form.packageName) {
@@ -48,17 +60,50 @@ function Registration() {
       return;
     }
 
-    const params = new URLSearchParams({
-      package: form.packageName,
-      name: form.fullName,
-      phone: form.phone,
-      email: form.email,
-      age: form.age,
-      gender: form.gender,
-      type: form.packageType,
-    });
+    setIsSubmitting(true);
 
-    window.location.href = `/payment?${params.toString()}`;
+    try {
+      const response = await fetch(
+        "https://vishal-backend.onrender.com/api/clients/register",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            ...form,
+            age: Number(form.age),
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(
+          data.message || "Registration failed. Please try again."
+        );
+      }
+
+      const params = new URLSearchParams({
+        package: form.packageName,
+        name: form.fullName,
+        phone: form.phone,
+        email: form.email,
+        age: form.age,
+        gender: form.gender,
+        type: form.packageType,
+      });
+
+      alert("Registration submitted successfully! Continue to payment.");
+
+      window.location.href = "/payment?" + params.toString();
+    } catch (error) {
+      console.error("Registration error:", error);
+      alert("Registration failed. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -69,16 +114,24 @@ function Registration() {
         </a>
 
         <a href="/" className="back-home">
-          <ArrowLeft size={17} /> Back to website
+          <ArrowLeft size={17} />
+          Back to website
         </a>
       </nav>
 
       <section className="registration-container">
         <div className="registration-heading">
-          <span className="registration-eyebrow">YOUR FITNESS JOURNEY STARTS HERE</span>
-          <h1>Let's get you <span>started.</span></h1>
+          <span className="registration-eyebrow">
+            YOUR FITNESS JOURNEY STARTS HERE
+          </span>
+
+          <h1>
+            Let's get you <span>started.</span>
+          </h1>
+
           <p>
-            Take the first step towards a stronger, healthier and more confident you.
+            Take the first step towards a stronger, healthier and more
+            confident you.
           </p>
         </div>
 
@@ -95,28 +148,61 @@ function Registration() {
             <div className="registration-fields">
               <label>
                 Full name
-                <input name="fullName" value={form.fullName} onChange={handleChange} placeholder="Enter your full name" required />
+                <input
+                  name="fullName"
+                  value={form.fullName}
+                  onChange={handleChange}
+                  placeholder="Enter your full name"
+                  required
+                />
               </label>
 
               <label>
                 Phone number
-                <input name="phone" type="tel" value={form.phone} onChange={handleChange} placeholder="Enter your phone number" required />
+                <input
+                  name="phone"
+                  type="tel"
+                  value={form.phone}
+                  onChange={handleChange}
+                  placeholder="Enter your phone number"
+                  required
+                />
               </label>
 
               <label>
                 Email address
-                <input name="email" type="email" value={form.email} onChange={handleChange} placeholder="Enter your email" required />
+                <input
+                  name="email"
+                  type="email"
+                  value={form.email}
+                  onChange={handleChange}
+                  placeholder="Enter your email"
+                  required
+                />
               </label>
 
               <div className="registration-field-row">
                 <label>
                   Age
-                  <input name="age" type="number" min="16" value={form.age} onChange={handleChange} placeholder="Your age" required />
+                  <input
+                    name="age"
+                    type="number"
+                    min="16"
+                    value={form.age}
+                    onChange={handleChange}
+                    placeholder="Your age"
+                    required
+                  />
                 </label>
 
                 <label>
                   Gender
-                  <select name="gender" value={form.gender} onChange={handleChange} required>
+                  <select
+                    name="gender"
+                    value={form.gender}
+                    onChange={handleChange}
+                    required
+                  >
                     <option value="">Select</option>
                     <option value="Male">Male</option>
                     <option value="Female">Female</option>
@@ -140,13 +226,13 @@ function Registration() {
                 <select
                   name="packageType"
                   value={form.packageType}
-                  onChange={(e) =>
+                  onChange={(e) => {
                     setForm({
                       ...form,
                       packageType: e.target.value,
                       packageName: "",
-                    })
-                  }
+                    });
+                  }}
                 >
                   <option>Online Coaching</option>
                   <option>In-Gym Personal Training</option>
@@ -155,21 +241,45 @@ function Registration() {
 
               <label>
                 Select package
-                <select name="packageName" value={form.packageName} onChange={handleChange} required>
+                <select
+                  name="packageName"
+                  value={form.packageName}
+                  onChange={handleChange}
+                  required
+                >
                   <option value="">Choose a package</option>
 
                   {form.packageType === "Online Coaching" ? (
                     <>
-                      <option value="Workout Only Plan - ₹999">Workout Only Plan — ₹999</option>
-                      <option value="Workout & Nutritional Guidance - ₹1,499">Workout & Nutritional Guidance — ₹1,499</option>
-                      <option value="Personal Coaching - ₹2,499">Personal Coaching — ₹2,499</option>
-                      <option value="VIP 1-on-1 Live - ₹3,499">VIP 1-on-1 Live — ₹3,499</option>
+                      <option value="Workout Only Plan - ₹999">
+                        Workout Only Plan — ₹999
+                      </option>
+
+                      <option value="Workout & Nutritional Guidance - ₹1,499">
+                        Workout & Nutritional Guidance — ₹1,499
+                      </option>
+
+                      <option value="Personal Coaching - ₹2,499">
+                        Personal Coaching — ₹2,499
+                      </option>
+
+                      <option value="VIP 1-on-1 Live - ₹3,499">
+                        VIP 1-on-1 Live — ₹3,499
+                      </option>
                     </>
                   ) : (
                     <>
-                      <option value="1 Month - ₹5,999">1 Month — ₹5,999</option>
-                      <option value="3 Months - ₹14,999">3 Months — ₹14,999</option>
-                      <option value="6 Months - ₹30,999">6 Months — ₹30,999</option>
+                      <option value="1 Month - ₹5,999">
+                        1 Month — ₹5,999
+                      </option>
+
+                      <option value="3 Months - ₹14,999">
+                        3 Months — ₹14,999
+                      </option>
+
+                      <option value="6 Months - ₹30,999">
+                        6 Months — ₹30,999
+                      </option>
                     </>
                   )}
                 </select>
@@ -183,44 +293,54 @@ function Registration() {
 
               <div className="price-summary-details">
                 <span>YOUR SELECTED PACKAGE</span>
-                <h3>{form.packageName || "No package selected"}</h3>
+                <h3>
+                  {form.packageName || "No package selected"}
+                </h3>
                 <p>{form.packageType}</p>
               </div>
 
               <div className="price-summary-amount">
                 <span>PACKAGE FEE</span>
                 <strong>
-                  {selectedPrice
-                    ? `₹${selectedPrice.toLocaleString("en-IN")}`
+                  {selectedPrice > 0
+                    ? "₹" + selectedPrice.toLocaleString("en-IN")
                     : "—"}
                 </strong>
               </div>
             </div>
 
-            <button type="submit" className="registration-submit">
-              Continue to payment <ArrowRight size={18} />
+            <button
+              type="submit"
+              className="registration-submit"
+              disabled={isSubmitting}
+            >
+              {isSubmitting
+                ? "Submitting registration..."
+                : "Continue to payment"}
+
+              {!isSubmitting && <ArrowRight size={18} />}
             </button>
 
             <div className="registration-trust">
-  <div>
-    <CheckCircle2 size={17} />
-    <span>Private registration details</span>
-  </div>
+              <div>
+                <CheckCircle2 size={17} />
+                <span>Private registration details</span>
+              </div>
 
-  <div>
-    <CheckCircle2 size={17} />
-    <span>Personal review by Vishal</span>
-  </div>
+              <div>
+                <CheckCircle2 size={17} />
+                <span>Personal review by Vishal</span>
+              </div>
 
-  <div>
-    <CheckCircle2 size={17} />
-    <span>Manual payment verification</span>
-  </div>
-</div>
+              <div>
+                <CheckCircle2 size={17} />
+                <span>Manual payment verification</span>
+              </div>
+            </div>
 
-<p className="registration-disclaimer">
-  Your registration is not confirmed until Vishal approves it.
-</p>
+            <p className="registration-disclaimer">
+              Your registration is not confirmed until Vishal approves it.
+            </p>
           </form>
 
           <aside className="registration-summary">
@@ -229,10 +349,12 @@ function Registration() {
             </div>
 
             <span className="summary-label">YOUR NEXT CHAPTER</span>
+
             <h2>Invest in yourself.</h2>
+
             <p>
-              Personalised guidance, structured training and consistent support
-              to help you become stronger.
+              Personalised guidance, structured training and consistent
+              support to help you become stronger.
             </p>
 
             <div className="summary-divider" />
@@ -241,10 +363,12 @@ function Registration() {
               <CheckCircle2 size={18} />
               Personalised coaching
             </div>
+
             <div className="summary-benefit">
               <CheckCircle2 size={18} />
               Professional guidance
             </div>
+
             <div className="summary-benefit">
               <CheckCircle2 size={18} />
               Progress-focused approach

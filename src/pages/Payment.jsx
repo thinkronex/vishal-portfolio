@@ -33,14 +33,15 @@ const coachingType = searchParams.get("type") || "";
   const [utr, setUtr] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [upiCopied, setUpiCopied] = useState(false);
 
-const copyRegistrationId = async () => {
+const copyUpiId = async () => {
   try {
-    await navigator.clipboard.writeText(registrationId);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    await navigator.clipboard.writeText("7899002941@ybl");
+    setUpiCopied(true);
+    setTimeout(() => setUpiCopied(false), 2000);
   } catch {
-    alert("Unable to copy. Please copy the ID manually.");
+    alert("Unable to copy UPI ID. Please copy it manually.");
   }
 };
   const [registrationId] = useState(
@@ -229,20 +230,30 @@ Please verify my payment and confirm my registration. Thank you!`
   </div>
 
   <div className="upi-qr-box">
-    <div className="qr-placeholder">
-      <CreditCard size={38} />
-      <span>QR CODE</span>
-    </div>
-    <p>Vishal's official payment QR code will appear here.</p>
+  <div className="upi-qr-image">
+    <img
+      src="/vishal-upi-qr.png"
+      alt="Vishal's official UPI payment QR code"
+    />
   </div>
 
+  <p>Scan this QR code using any UPI payment app.</p>
+</div>
+
   <div className="upi-id-box">
-    <div>
-      <span>VISHAL'S UPI ID</span>
-      <strong>UPI ID coming soon</strong>
-    </div>
-    <span className="upi-copy-label">Copy coming soon</span>
+  <div>
+    <span>VISHAL'S UPI ID</span>
+    <strong>7899002941@ybl</strong>
   </div>
+
+  <button
+    type="button"
+    className="upi-copy-label"
+    onClick={copyUpiId}
+  >
+    {upiCopied ? "Copied!" : "Copy UPI ID"}
+  </button>
+</div>
 
   <div className="upi-instructions">
     <h4>How to pay</h4>

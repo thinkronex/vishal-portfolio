@@ -749,3 +749,27 @@
   font-size: 11px;
   font-weight: 700;
 }
+
+/* OFFICIAL UPI QR CODE */
+
+.upi-qr-image {
+  width: 230px;
+  max-width: 100%;
+  margin: 0 auto 15px;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #eeeae3;
+  border-radius: 8px;
+}
+
+.upi-qr-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+.upi-qr-box > p {
+  text-align: center;
+  line-height: 1.6;
+}
