@@ -16,7 +16,7 @@ import {
 
 import "./Payments.css";
 
-const API_URL = "https://vishal-backend.onrender.com/api/clients";
+const API_URL = "https://vishal-backend-ypnc.onrender.com/api/clients";
 
 function Payments() {
   const [payments, setPayments] = useState([]);

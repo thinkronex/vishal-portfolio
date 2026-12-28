@@ -21,7 +21,7 @@ import {
 
 import "./Clients.css";
 
-const API_URL = "https://vishal-backend.onrender.com/api/clients";
+const API_URL = "https://vishal-backend-ypnc.onrender.com/api/clients";
 
 const packages = [
   {

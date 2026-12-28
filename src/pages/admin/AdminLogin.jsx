@@ -27,7 +27,7 @@ function AdminLogin() {
 
     try {
       const response = await fetch(
-        "https://vishal-backend.onrender.com/api/auth/login",
+        "https://vishal-backend-ypnc.onrender.com/api/auth/login",
         {
           method: "POST",
           headers: {

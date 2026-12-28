@@ -14,7 +14,7 @@ import {
 
 import "./MediaLibrary.css";
 
-const API_URL = "https://vishal-backend.onrender.com/api";
+const API_URL = "https://vishal-backend-ypnc.onrender.com/api";
 const STORAGE_KEY = "vishalMediaLibrary";
 const MIGRATED_KEY = "vishalMigratedMedia";
 

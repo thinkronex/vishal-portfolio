@@ -15,7 +15,7 @@ import {
   Activity,
 } from "lucide-react";
 
-const API_URL = "https://vishal-backend.onrender.com/api";
+const API_URL = "https://vishal-backend-ypnc.onrender.com/api";
 
 function ClientDashboard() {
   const navigate = useNavigate();

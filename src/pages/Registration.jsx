@@ -64,7 +64,7 @@ function Registration() {
 
     try {
       const response = await fetch(
-        "https://vishal-backend.onrender.com/api/clients/register",
+        "https://vishal-backend-ypnc.onrender.com/api/clients/register",
         {
           method: "POST",
           headers: {

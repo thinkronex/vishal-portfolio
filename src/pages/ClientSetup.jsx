@@ -4,7 +4,7 @@ import { useSearchParams, useNavigate } from "react-router-dom";
 import { LockKeyhole, Eye, EyeOff, CheckCircle } from "lucide-react";
 
 
-const API_URL = "https://vishal-backend.onrender.com/api/client-auth";
+const API_URL = "https://vishal-backend-ypnc.onrender.com/api/client-auth";
 
 function ClientSetup() {
   const [searchParams] = useSearchParams();

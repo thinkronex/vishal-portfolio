@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { useState, useEffect } from "react";
 
-const API_URL = "https://vishal-backend.onrender.com/api";
+const API_URL = "https://vishal-backend-ypnc.onrender.com/api";
 
 function Home() {
   // GALLERY STATES

@@ -35,7 +35,7 @@ import {
 
 import "./AdminDashboard.css";
 
-const API_URL = "https://vishal-backend.onrender.com/api";
+const API_URL = "https://vishal-backend-ypnc.onrender.com/api";
 
 const formatCurrency = (amount) =>
   new Intl.NumberFormat("en-IN", {

@@ -18,7 +18,7 @@ import {
 
 import "./Settings.css";
 
-const API_URL = "https://vishal-backend.onrender.com/api";
+const API_URL = "https://vishal-backend-ypnc.onrender.com/api";
 
 async function readResponse(response) {
   const text = await response.text();

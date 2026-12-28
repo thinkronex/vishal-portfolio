@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import "./WorkoutPlans.css";
 
-const API = "https://vishal-backend.onrender.com/api";
+const API = "https://vishal-backend-ypnc.onrender.com/api";
 const DAYS = [
   "Monday",
   "Tuesday",
